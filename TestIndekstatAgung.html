@@ -1,0 +1,146 @@
+<!-- by Agung Saputra -->
+<!-- kunjungi difhdev.site -->
+
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Test Developer Fullstack - Indekstat</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-6">
+  <div class="max-w-xl mx-auto">
+    <header class="mb-6 text-center">
+      <h1 class="text-2xl font-semibold">Data Mahasiswa Sistem Informasi</h1>
+      <p class="text-sm text-slate-600">CRUD sederhana dengan nama & NPM</p>
+    </header>
+
+    <section class="bg-white shadow rounded p-4 mb-4">
+      <form id="studentForm" class="grid grid-cols-1 gap-3">
+        <input id="nama" type="text" placeholder="Nama" class="border rounded p-2 w-full" required />
+        <input id="npm" type="text" placeholder="NPM" class="border rounded p-2 w-full" required />
+        <div class="flex gap-2 justify-end">
+          <button id="cancelEdit" type="button" class="hidden px-4 py-2 border rounded">Batal</button>
+          <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded">Simpan</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2 class="text-lg font-medium mb-2">Daftar Mahasiswa</h2>
+      <div id="list" class="grid gap-3"></div>
+    </section>
+
+    <footer class="mt-10 text-center text-sm text-slate-600"><a href="https://www.difhdev.site/">difhdev.site</a></footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'students_v1';
+    let students = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let editingId = null;
+
+    const form = document.getElementById('studentForm');
+    const namaInput = document.getElementById('nama');
+    const npmInput = document.getElementById('npm');
+    const listEl = document.getElementById('list');
+    const cancelEditBtn = document.getElementById('cancelEdit');
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+    }
+
+    function render() {
+      listEl.innerHTML = '';
+      if (!students.length) {
+        listEl.innerHTML = '<div class="p-4 bg-white rounded shadow text-slate-500">Belum ada data.</div>';
+        return;
+      }
+      students.slice().reverse().forEach(student => {
+        const card = document.createElement('div');
+        card.className = 'bg-white p-4 rounded shadow flex justify-between items-center';
+        card.innerHTML = `
+          <div>
+            <p class="font-semibold">${escapeHtml(student.nama)}</p>
+            <p class="text-sm text-slate-600">NPM: ${escapeHtml(student.npm)}</p>
+          </div>
+          <div class="flex gap-2">
+            <button data-id="${student.id}" class="editBtn px-3 py-1 border rounded">Edit</button>
+            <button data-id="${student.id}" class="deleteBtn px-3 py-1 border rounded text-red-600">Hapus</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      document.querySelectorAll('.editBtn').forEach(b => b.addEventListener('click', e => startEdit(e.target.dataset.id)));
+      document.querySelectorAll('.deleteBtn').forEach(b => b.addEventListener('click', e => hapus(e.target.dataset.id)));
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nambah(nama, npm) {
+      const student = { id: Date.now().toString(36), nama, npm };
+      students.push(student);
+      saveToStorage();
+      render();
+    }
+
+    function startEdit(id) {
+      const st = students.find(s => s.id === id);
+      if (!st) return;
+      editingId = id;
+      namaInput.value = st.nama;
+      npmInput.value = st.npm;
+      cancelEditBtn.classList.remove('hidden');
+      namaInput.focus();
+    }
+
+    function update(id, nama, npm) {
+      const idx = students.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      students[idx].nama = nama;
+      students[idx].npm = npm;
+      saveToStorage();
+      render();
+    }
+
+    function hapus(id) {
+      if (!confirm('Hapus data ini?')) return;
+      students = students.filter(s => s.id !== id);
+      saveToStorage();
+      render();
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nama = namaInput.value.trim();
+      const npm = npmInput.value.trim();
+      if (!nama || !npm) return alert('Nama dan NPM wajib diisi');
+      if (editingId) {
+        update(editingId, nama, npm);
+        editingId = null;
+        cancelEditBtn.classList.add('hidden');
+      } else {
+        nambah(nama, npm);
+      }
+      form.reset();
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+      editingId = null;
+      form.reset();
+      cancelEditBtn.classList.add('hidden');
+    });
+
+    render();
+  </script>
+</body>
+</html>
